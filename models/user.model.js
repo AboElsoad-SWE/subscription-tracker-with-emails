@@ -1,10 +1,19 @@
 import mongoose from "mongoose";
 
+const stripSensitiveFields = (_doc, ret) => {
+  delete ret.password;
+  delete ret.__v;
+  return ret;
+};
+
 const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: [true, "Name is required"],
+      trim: true,
+      minlength: [2, "Name must be at least 2 characters long"],
+      maxlength: [50, "Name must be at most 50 characters long"],
     },
     email: {
       type: String,
@@ -12,16 +21,20 @@ const userSchema = new mongoose.Schema(
       unique: true,
       trim: true,
       lowercase: true,
-      // eslint-disable-next-line no-useless-escape
-      match: [/.+\@.+\..+/, "Please fill a valid email address"],
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please provide a valid email address"],
     },
     password: {
       type: String,
       required: [true, "Password is required"],
-      minlength: [6, "Password must be at least 6 characters long"],
+      select: false,
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    toJSON: { transform: stripSensitiveFields },
+    toObject: { transform: stripSensitiveFields },
+  },
 );
 
 export default mongoose.model("User", userSchema);
+
